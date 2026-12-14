@@ -233,6 +233,7 @@
     }
     .bg-ar { background: #1d4ed8; }
     .bg-ar-pre { background: #0284c7; }
+    .bg-ar-recon { background: #0369a1; }
     .bg-ap { background: #0f766e; }
     .bg-ap-pre { background: #b45309; }
     .bg-sla { background: #7e22ce; }
@@ -421,7 +422,7 @@
     <div class="header-brand">
       <span class="oracle-badge">Oracle Fusion Cloud ERP Financials 26D (OEDMF準拠)</span>
       <h1>Fusion ERP Finanacialsデータフロー</h1>
-      <p class="header-sub">サブ元帳（AP / AP前払 / AR / AR前受 / SLA / FAH / 電子記録債務・債権 / FA / LA）から会計作成・GL転記・残高管理までのフローチャート＆関連資料ポータル</p>
+      <p class="header-sub">サブ元帳（AP / AP前払 / AR / AR前受 / AR 0消込 / SLA / FAH / 電子記録債務・債権 / FA / LA）から会計作成・GL転記・残高管理までのフローチャート＆関連資料ポータル</p>
     </div>
     <div class="header-links">
       <a href="https://docs.oracle.com/en/cloud/saas/financials/26d/oedmf/index.html" target="_blank" rel="noopener noreferrer" class="btn-header">
@@ -434,9 +435,9 @@
     <!-- サマリKPI -->
     <section class="summary-strip" aria-label="プロジェクト概要">
       <div class="stat-card">
-        <div class="stat-val">9コンテンツ</div>
+        <div class="stat-val">10コンテンツ</div>
         <div class="stat-lbl">公開フロー・資料フォルダ</div>
-        <div class="stat-desc">AP_STD / AP_PREPAY / AR / AR_PREREC / SLA / FAH / DENSAI / FA / LA の全ページとExcelデータを集約</div>
+        <div class="stat-desc">AP_STD / AP_PREPAY / AR / AR_PREREC / AR_RECON / SLA / FAH / DENSAI / FA / LA の全ページとExcelデータを集約</div>
       </div>
       <div class="stat-card c-green">
         <div class="stat-val">AFF 9セグメント</div>
@@ -459,9 +460,9 @@
     <div class="section-toolbar">
       <h2>📂 コンテンツ一覧（各サブページ・Excel資料へアクセス）</h2>
       <div class="filter-pills" id="category-filters">
-        <button type="button" class="filter-btn active" data-cat="ALL">すべて表示 (9)</button>
+        <button type="button" class="filter-btn active" data-cat="ALL">すべて表示 (10)</button>
         <button type="button" class="filter-btn" data-cat="AP">AP 買掛・前払 (2)</button>
-        <button type="button" class="filter-btn" data-cat="AR">AR 売掛 (2)</button>
+        <button type="button" class="filter-btn" data-cat="AR">AR 売掛 (3)</button>
         <button type="button" class="filter-btn" data-cat="SLA_FAH">SLA・FAH (2)</button>
         <button type="button" class="filter-btn" data-cat="DENSAI">電子記録債務・債権 (1)</button>
         <button type="button" class="filter-btn" data-cat="FA">FA 固定資産 (1)</button>
@@ -575,14 +576,40 @@
         </div>
       </article>
 
-      <!-- 5. SLA -->
+      <!-- 5. AR_RECON -->
+      <article class="flow-card" data-category="AR">
+        <div class="card-top">
+          <div class="card-badges">
+            <span class="mod-badge bg-ar-recon">AR 売掛管理（0入金消込）</span>
+            <span class="card-meta-tag">全55テーブル</span>
+          </div>
+          <h3>5.AR 0入金消込</h3>
+          <p class="card-flow-sub">黒伝(+債権) → 赤伝(-債権) → 0円入金登録 → 黒赤相殺消込 → SLA → GL転記</p>
+        </div>
+        <div class="card-body">
+          <p class="card-desc">
+            プラス金額のAR請求書（黒伝：<code>CREATION_SIGN='P'</code>）とマイナス金額のAR請求書（赤伝：<code>CREATION_SIGN='N'</code>）をそれぞれ登録・確定し、0円入金（<code>AMOUNT=0</code>）を用いて黒伝と赤伝を相殺消込して残高ゼロ完結・GL転記する業務フローです。
+          </p>
+          <ul class="highlights">
+            <li><strong>対象範囲:</strong> 全55テーブル（プロファイル・自動会計・黒/赤請求・0円入金・相殺消込・XLA・GL）</li>
+            <li><strong>サンプル明細:</strong> 黒 <code>INV-2026-0061</code> (<strong>+328,000円</strong>) ＋ 赤 <code>INV-2026-0062</code> (<strong>-328,000円</strong>) → 0円入金 <code>RCPT-2026-0061</code></li>
+            <li><strong>見どころ:</strong> 仮受金(2009)・売掛金(3001)を両建て相殺し、全7勘定とも期末純残高0円で完結</li>
+          </ul>
+        </div>
+        <div class="card-actions">
+          <a href="./AR_RECON/index.html" class="btn-open">🚀 フローチャートを開く</a>
+          <a href="./AR_RECON/FusionERP_26D_AR_RECON_to_GL_DataFlow.xlsx" download class="btn-dl">📥 Excel</a>
+        </div>
+      </article>
+
+      <!-- 6. SLA -->
       <article class="flow-card" data-category="SLA_FAH">
         <div class="card-top">
           <div class="card-badges">
             <span class="mod-badge bg-sla">SLA・FAH 統合フロー</span>
             <span class="card-meta-tag">全59テーブル</span>
           </div>
-          <h3>5. SLA・FAHセットアップ</h3>
+          <h3>6. SLA・FAHセットアップ</h3>
           <p class="card-flow-sub">5大サブ元帳 → SLA仕訳作成 → GL転記 データフロー</p>
         </div>
         <div class="card-body">
@@ -601,14 +628,14 @@
         </div>
       </article>
 
-      <!-- 6. FAH (Presentation) -->
+      <!-- 7. FAH (Presentation) -->
       <article class="flow-card" data-category="SLA_FAH">
         <div class="card-top">
           <div class="card-badges">
             <span class="mod-badge bg-fah">SLA / FAH プレゼン資料</span>
             <span class="card-meta-tag">全6章・11スライド</span>
           </div>
-          <h3>6. SLA ＆ FAH 統合アーキテクチャ</h3>
+          <h3>7. SLA ＆ FAH 統合アーキテクチャ</h3>
           <p class="card-flow-sub">プレゼンテーション資料 (6章・11スライド)</p>
         </div>
         <div class="card-body">
@@ -627,14 +654,14 @@
         </div>
       </article>
 
-      <!-- 7. 電子記録債務・電子記録債権（でんさい） -->
+      <!-- 8. 電子記録債務・電子記録債権（でんさい） -->
       <article class="flow-card" data-category="DENSAI">
         <div class="card-top">
           <div class="card-badges">
             <span class="mod-badge bg-densai">電子記録債務・債権</span>
             <span class="card-meta-tag">全56テーブル</span>
           </div>
-          <h3>7. 電子記録債務・電子記録債権（でんさい）</h3>
+          <h3>8. 電子記録債務・電子記録債権（でんさい）</h3>
           <p class="card-flow-sub">AP振出・満期決済 / AR受取・取立・満期入金 / 銀行割引＆裏書譲渡 → SLA → GL転記</p>
         </div>
         <div class="card-body">
@@ -658,14 +685,14 @@
         </div>
       </article>
 
-      <!-- 8. FA 固定資産管理 -->
+      <!-- 9. FA 固定資産管理 -->
       <article class="flow-card" data-category="FA">
         <div class="card-top">
           <div class="card-badges">
             <span class="mod-badge bg-fa">FA 固定資産管理</span>
             <span class="card-meta-tag">全60テーブル</span>
           </div>
-          <h3>8. 固定資産管理（FA）</h3>
+          <h3>9. 固定資産管理（FA）</h3>
           <p class="card-flow-sub">AP連携(一括追加) → 資産登録・減価償却 / 修正・部門移動 / 廃止(除却・売却)・損益計算 → SLA → GL転記</p>
         </div>
         <div class="card-body">
@@ -689,14 +716,14 @@
         </div>
       </article>
 
-      <!-- 9. LA リース会計 -->
+      <!-- 10. LA リース会計 -->
       <article class="flow-card" data-category="LA">
         <div class="card-top">
           <div class="card-badges">
             <span class="mod-badge bg-la">LA リース会計</span>
             <span class="card-meta-tag">全63テーブル</span>
           </div>
-          <h3>9. リース会計（LA）</h3>
+          <h3>10. リース会計（LA）</h3>
           <p class="card-flow-sub">業務入門ガイド ＋ 登録(PV計算)・修正・解約・償却/利息・AP支払 / AR転貸請求連携 → SLA → GL転記</p>
         </div>
         <div class="card-body">
