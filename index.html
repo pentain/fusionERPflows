@@ -241,6 +241,7 @@
     .bg-densai { background: #0e7490; }
     .bg-fa { background: #0d9488; }
     .bg-la { background: #6d28d9; }
+    .bg-netting { background: #4f46e5; }
 
     .card-meta-tag {
       font-size: 11px;
@@ -422,7 +423,7 @@
     <div class="header-brand">
       <span class="oracle-badge">Oracle Fusion Cloud ERP Financials 26D (OEDMF準拠)</span>
       <h1>Fusion ERP Finanacialsデータフロー</h1>
-      <p class="header-sub">サブ元帳（AP / AP前払 / AR / AR前受 / AR 0消込 / SLA / FAH / 電子記録債務・債権 / FA / LA）から会計作成・GL転記・残高管理までのフローチャート＆関連資料ポータル</p>
+      <p class="header-sub">サブ元帳（AP / AP前払 / AR / AR前受 / AR 0消込 / SLA / FAH / 電子記録債務・債権 / FA / LA / AP・AR相殺）から会計作成・GL転記・残高管理までのフローチャート＆関連資料ポータル</p>
     </div>
     <div class="header-links">
       <a href="https://docs.oracle.com/en/cloud/saas/financials/26d/oedmf/index.html" target="_blank" rel="noopener noreferrer" class="btn-header">
@@ -435,9 +436,9 @@
     <!-- サマリKPI -->
     <section class="summary-strip" aria-label="プロジェクト概要">
       <div class="stat-card">
-        <div class="stat-val">10コンテンツ</div>
+        <div class="stat-val">11コンテンツ</div>
         <div class="stat-lbl">公開フロー・資料フォルダ</div>
-        <div class="stat-desc">AP_STD / AP_PREPAY / AR / AR_PREREC / AR_RECON / SLA / FAH / DENSAI / FA / LA の全ページとExcelデータを集約</div>
+        <div class="stat-desc">AP_STD / AP_PREPAY / AR / AR_PREREC / AR_RECON / SLA / FAH / DENSAI / FA / LA / NETTING の全ページとExcelデータを集約</div>
       </div>
       <div class="stat-card c-green">
         <div class="stat-val">AFF 9セグメント</div>
@@ -460,13 +461,14 @@
     <div class="section-toolbar">
       <h2>📂 コンテンツ一覧（各サブページ・Excel資料へアクセス）</h2>
       <div class="filter-pills" id="category-filters">
-        <button type="button" class="filter-btn active" data-cat="ALL">すべて表示 (10)</button>
+        <button type="button" class="filter-btn active" data-cat="ALL">すべて表示 (11)</button>
         <button type="button" class="filter-btn" data-cat="AP">AP 買掛・前払 (2)</button>
         <button type="button" class="filter-btn" data-cat="AR">AR 売掛 (3)</button>
         <button type="button" class="filter-btn" data-cat="SLA_FAH">SLA・FAH (2)</button>
         <button type="button" class="filter-btn" data-cat="DENSAI">電子記録債務・債権 (1)</button>
         <button type="button" class="filter-btn" data-cat="FA">FA 固定資産 (1)</button>
         <button type="button" class="filter-btn" data-cat="LA">LA リース会計 (1)</button>
+        <button type="button" class="filter-btn" data-cat="NETTING">AP/AR相殺 (1)</button>
       </div>
     </div>
 
@@ -745,6 +747,36 @@
         <div class="card-actions">
           <a href="./LA/index.html" class="btn-open">🚀 フローチャートを開く</a>
           <a href="./LA/FusionERP_26D_LA_DataFlow.xlsx" download class="btn-dl">📥 Excel</a>
+        </div>
+      </article>
+
+      <!-- 11. NETTING AP/AR相殺 -->
+      <article class="flow-card" data-category="NETTING">
+        <div class="card-top">
+          <div class="card-badges">
+            <span class="mod-badge bg-netting">AP/AR相殺（ネッティング）</span>
+            <span class="card-meta-tag">全38テーブル</span>
+          </div>
+          <h3>11. AP/AR相殺（ネッティング vs AR入金活動）</h3>
+          <p class="card-flow-sub">標準ネッティング(JE_NET_*)自動相殺 / AR 0円入金＋入金活動(Activity)＆AP支払相殺 → SLA → GL転記</p>
+        </div>
+        <div class="card-body">
+          <p class="card-desc">
+            同一取引先の売掛110万円と買掛55万円を55万円相殺する2パターン（26D標準ネッティング <code>JE_NET_AGREEMENTS</code> / <code>JE_NET_BATCHES</code> と、AR売掛管理活動 <code>AR_RECEIVABLES_TRX_ALL</code>＋0円入金による手動相殺）をタブ切替で比較可視化します。
+          </p>
+          <ul class="highlights">
+            <li><strong>CASE 1 (標準ネッティング):</strong> 契約・専用口座(<code>NETTING_ACCT_FLAG=Y</code>) → バッチ抽出 → AP支払＆AR入金自動同時生成</li>
+            <li><strong>CASE 2 (AR入金活動相殺):</strong> AR 0円入金(<code>APP+55万/ACTIVITY-55万</code>) → APクリアリング口座クイック支払(<code>Q</code>)</li>
+            <li><strong>見どころ:</strong> 両ケースとも相殺クリアリング仮勘定(1190)残高0円・AP完済0円・AR残高55万円でGL完全一致</li>
+          </ul>
+          <div class="case-shortcuts">
+            <a href="./NETTING/index.html?case=NETTING_STD" class="case-chip">CASE 1: 標準ネッティング</a>
+            <a href="./NETTING/index.html?case=AR_ACTIVITY_OFFSET" class="case-chip">CASE 2: AR入金活動相殺</a>
+          </div>
+        </div>
+        <div class="card-actions">
+          <a href="./NETTING/index.html" class="btn-open">🚀 フローチャートを開く</a>
+          <a href="./NETTING/FusionERP_26D_NETTING_DataFlow.xlsx" download class="btn-dl">📥 Excel</a>
         </div>
       </article>
     </section>

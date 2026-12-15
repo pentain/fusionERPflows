@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Oracle Fusion ERP Financials 26D | AP/AR相殺（標準ネッティング vs AR入金活動相殺）→ SLA → GL転記</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .portal-subnav { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 24px; background: #020617; color: #e2e8f0; border-bottom: 1px solid #334155; font-size: 12px; flex-wrap: wrap; }
+    .psnav-pager { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .psnav-btn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 6px; background: #1e293b; color: #f8fafc; text-decoration: none; font-weight: 700; border: 1px solid #475569; white-space: nowrap; transition: background 0.15s; }
+    .psnav-btn:hover { background: #2563eb; border-color: #3b82f6; }
+    .psnav-home { background: #334155; }
+    .psnav-pos { color: #94a3b8; font-weight: 700; padding: 0 4px; white-space: nowrap; }
+    .psnav-disabled { display: inline-flex; align-items: center; padding: 4px 11px; border-radius: 6px; background: #0f172a; color: #475569; border: 1px solid #1e293b; font-weight: 700; white-space: nowrap; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <nav class="portal-subnav" aria-label="ページ遷移ナビゲーション">
+    <a href="../index.html" class="psnav-btn psnav-home">🏠 メインページへ戻る</a>
+    <div class="psnav-pager">
+      <a href="../LA/index.html" class="psnav-btn">◀ 前のページ：リース会計（LA）</a>
+      <span class="psnav-pos">11 / 11：AP/AR相殺（ネッティング・AR入金活動）</span>
+      <span class="psnav-disabled">次のページ ▶</span>
+    </div>
+  </nav>
+
+  <header class="app-header">
+    <div class="header-left">
+      <div class="brand-badge">Oracle Fusion ERP Financials 26D (OEDMF準拠・全38テーブル網羅)</div>
+      <h1>AP/AR相殺フロー：標準ネッティング（JE_NET_*） vs AR入金活動（0円入金＋Activity）→ SLA → GL転記</h1>
+      <p class="header-sub">
+        AFF 9セグメント体系（会社-部門-勘定科目-補助科目-税コード-管理コード-備考1-備考2-備考3）｜
+        取引先：株式会社アルファ商事 <code>AR-2026-1201</code>(110万円) vs <code>AP-2026-1201</code>(55万円) → 相殺 <strong>550,000円</strong>（AP完済0円 / AR残高55万円 / クリアリング残0円）
+      </p>
+    </div>
+    <div class="header-actions">
+      <button id="btn-guide-modal" class="btn btn-secondary" title="AP/AR相殺の2パターン比較と業務解説を詳しく表示">
+        📘 AP/AR相殺の業務解説
+      </button>
+      <button id="btn-aff-modal" class="btn btn-secondary" title="AFF 9セグメント定義とCCID一覧を表示">
+        🧾 AFF 9セグメント体系
+      </button>
+      <button id="btn-er-modal" class="btn btn-secondary" title="全テーブル間の結合条件(PK/FK)一覧を表示">
+        🔗 ER結合関係一覧
+      </button>
+      <a href="FusionERP_26D_NETTING_DataFlow.xlsx" download class="btn btn-excel" title="業務解説・全2ケース・全38テーブルを含むExcelをダウンロード">
+        📊 Excelダウンロード (.xlsx)
+      </a>
+      <a href="https://docs.oracle.com/en/cloud/saas/financials/26d/oedmf/index.html" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+        📖 26D OEDMF公式 ↗
+      </a>
+    </div>
+  </header>
+
+  <!-- 2ケース切替バー（最上部配置・カラー区分） -->
+  <section class="case-switcher-bar" id="case-switcher-bar" data-active-case="NETTING_STD">
+    <div class="case-switcher-head">
+      <span class="case-switcher-label">🔀 相殺パターン切替（クリックでフロー図・仕訳・テーブルを切替比較）</span>
+      <span class="case-switcher-hint">
+        <span class="hint-dot hint-c1"></span> CASE 1：標準ネッティング（紫）
+        <span class="hint-dot hint-c2"></span> CASE 2：AR入金活動相殺（青緑）
+      </span>
+    </div>
+    <div class="case-tabs" role="tablist" aria-label="AP/AR相殺パターン選択">
+      <button type="button" class="case-tab-btn case-btn-1 active" data-case="NETTING_STD" role="tab" aria-selected="true">
+        <div class="case-tab-top">
+          <span class="case-badge badge-c1">CASE 1｜標準ネッティング機能</span>
+          <span class="case-state-pill">✓ 表示中</span>
+        </div>
+        <span class="case-tab-title">1. 標準ネッティング（JE_NET_*）による自動相殺</span>
+        <span class="case-tab-sub">契約＆専用口座(NETTING_ACCT_FLAG=Y) → バッチ抽出(SELECTED) → 一括決済でAP支払＆AR入金自動同時生成</span>
+      </button>
+      <button type="button" class="case-tab-btn case-btn-2" data-case="AR_ACTIVITY_OFFSET" role="tab" aria-selected="false">
+        <div class="case-tab-top">
+          <span class="case-badge badge-c2">CASE 2｜AR入金活動＋AP手動支払</span>
+          <span class="case-state-pill">クリックして切替 →</span>
+        </div>
+        <span class="case-tab-title">2. AR入金活動（0円入金＋Activity）＆ APクリアリング支払</span>
+        <span class="case-tab-sub">AR 0円入金に請求書+55万＆相殺活動(ACTIVITY)-55万を適用 → APクリアリング口座で手動支払し仮勘定0完結</span>
+      </button>
+    </div>
+    <div id="case-summary-banner" class="case-summary-banner"></div>
+  </section>
+
+  <!-- AP/AR相殺 業務プロセス入門ガイド（折り畳み可能） -->
+  <section class="guide-panel" id="guide-strip" aria-label="AP/AR相殺 業務プロセス入門ガイド">
+    <div class="guide-top">
+      <h2>📘 AP/AR相殺（標準ネッティング vs AR入金活動相殺）6大ポイント</h2>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span style="font-size:11px;color:#475569;">2パターンの業務構造・テーブル差異・クリアリング仮勘定の均衡ルールを一覧できます</span>
+        <button type="button" id="btn-toggle-guide" class="btn-mini">▲ ガイドを閉じる / 開く</button>
+      </div>
+    </div>
+    <div id="guide-grid" class="guide-grid"></div>
+  </section>
+
+  <!-- タイムライン＆アニメーション操作バー -->
+  <section class="timeline-bar">
+    <div class="playback-controls">
+      <button id="btn-first" class="ctrl-btn" title="ステップ0へ">⏮</button>
+      <button id="btn-prev" class="ctrl-btn" title="前のステップ">◀ 前へ</button>
+      <button id="btn-play" class="ctrl-btn ctrl-play" title="自動再生 / 一時停止">▶ 自動再生</button>
+      <button id="btn-next" class="ctrl-btn" title="次のステップ">次へ ▶</button>
+      <button id="btn-last" class="ctrl-btn" title="最終ステップへ">⏭</button>
+      <label class="speed-select-wrap">
+        <span>再生速度:</span>
+        <select id="speed-select">
+          <option value="4500">ゆっくり (4.5秒)</option>
+          <option value="2800" selected>標準 (2.8秒)</option>
+          <option value="1500">速い (1.5秒)</option>
+        </select>
+      </label>
+    </div>
+    <div id="step-pills" class="step-pills"></div>
+  </section>
+
+  <!-- カラー凡例バー -->
+  <section class="legend-bar">
+    <div class="legend-items">
+      <span class="legend-chip"><span class="dot dot-insert"></span> 新規登録 (INSERT)</span>
+      <span class="legend-chip"><span class="dot dot-update"></span> 更新・ステータス変化 (UPDATE)</span>
+      <span class="legend-chip"><span class="dot dot-ref"></span> 参照・関連 (READ)</span>
+      <span class="legend-chip"><span class="dot dot-existing"></span> 作成済データ</span>
+      <span class="legend-chip"><span class="dot dot-not"></span> 未作成 / 対象外</span>
+    </div>
+    <div class="legend-badges">
+      <span class="col-badge badge-pk">PK</span> 主キー
+      <span class="col-badge badge-fk">FK</span> 外部キー
+      <span class="col-badge badge-flag">FLAG</span> ステータス/重要項目
+      <span class="col-badge badge-amt">AMT</span> 金額
+    </div>
+  </section>
+
+  <!-- メイン上段：SVGアニメーション ＋ プロセス詳細解説 -->
+  <main class="main-stage">
+    <section class="diagram-panel">
+      <div class="panel-header">
+        <div>
+          <h2 id="diagram-panel-title">リアルタイム・テーブル連携アニメーション図（全38テーブル）</h2>
+          <p class="panel-note">※ 各テーブルノードをクリックすると、下段のデータインスペクタでそのテーブルの全カラムと値を即座に確認できます。</p>
+        </div>
+        <div class="zoom-controls">
+          <button id="btn-fit-svg" class="btn-mini">全体表示</button>
+          <span id="svg-step-indicator" class="step-tag">STEP 0</span>
+        </div>
+      </div>
+      <div class="svg-wrapper" id="svg-wrapper">
+        <svg id="flow-svg" viewBox="0 0 1820 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </section>
+
+    <aside class="info-panel">
+      <div class="step-header-card">
+        <div class="step-meta-row">
+          <span id="info-step-code" class="info-step-badge">STEP 0</span>
+          <span id="info-step-date" class="info-date-badge">2026-12-01</span>
+        </div>
+        <h2 id="info-step-title">タイトル</h2>
+        <p id="info-step-subtitle" class="info-subtitle"></p>
+      </div>
+
+      <div class="info-scroll">
+        <div class="info-block">
+          <h3>📝 プロセス解説（業務内容とFusion 26D内部処理）</h3>
+          <div id="info-description" class="desc-paragraphs"></div>
+        </div>
+
+        <div class="info-block">
+          <h3>🚩 このステップで更新・設定される状態・フラグ</h3>
+          <div id="info-flag-changes" class="flag-changes-list"></div>
+        </div>
+
+        <div class="info-block">
+          <h3>📒 会計仕訳・SLA/GL残高インパクト（AFF 9セグメント）</h3>
+          <div id="info-journal-preview" class="journal-preview"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 下段：全38テーブル・全項目データインスペクタ -->
+  <section class="inspector-section" id="inspector-section">
+    <div class="inspector-toolbar">
+      <div class="toolbar-left">
+        <h2>🗄️ 全38テーブル データ・状態・項目別 インスペクタ</h2>
+        <div class="view-tabs">
+          <button class="tab-btn active" data-view="changed">⚡ このステップで更新・注目されたテーブル</button>
+          <button class="tab-btn" data-view="all">📚 全38テーブル網羅表示</button>
+        </div>
+      </div>
+      <div class="toolbar-right">
+        <select id="domain-filter" class="filter-select" title="ドメインで絞り込み">
+          <option value="ALL">全ドメイン (38テーブル)</option>
+          <option value="ORG_GL_MASTER">A. 組織・元帳・AFFマスタ (4)</option>
+          <option value="PARTNER_CONFIG_MASTER">B. 取引先・銀行・AR/AP設定・税 (7)</option>
+          <option value="JE_NETTING">C. 標準ネッティング JE_NET_* (6)</option>
+          <option value="AR_AP_TXNS">D. AR/AP 取引・消込・支払 (10)</option>
+          <option value="SLA_XLA">E. SLA 補助元帳会計 (5)</option>
+          <option value="GL_LEDGER">F. GL 総勘定元帳 (6)</option>
+        </select>
+        <input type="text" id="table-search" class="search-input" placeholder="テーブル名 / カラム名 / 値で検索..." />
+        <label class="toggle-aff">
+          <input type="checkbox" id="chk-show-aff" checked />
+          <span>CCIDにAFF 9セグメント併記</span>
+        </label>
+      </div>
+    </div>
+
+    <div id="selected-banner" class="selected-banner hidden">
+      <span>🎯 図から選択中のテーブル: <strong id="selected-table-name"></strong></span>
+      <button id="btn-clear-selection" class="btn-mini">選択解除して一覧に戻る</button>
+    </div>
+
+    <div id="tables-container" class="tables-container"></div>
+  </section>
+
+  <!-- AP/AR相殺 業務プロセス解説モーダル -->
+  <div id="guide-modal" class="modal hidden">
+    <div class="modal-backdrop" data-close="guide-modal"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>📘 AP/AR相殺（標準ネッティング vs AR入金活動）業務比較 ＆ 26D設計ガイド</h3>
+        <button class="modal-close" data-close="guide-modal">✕</button>
+      </div>
+      <div class="modal-body" id="guide-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- AFF 9セグメントモーダル -->
+  <div id="aff-modal" class="modal hidden">
+    <div class="modal-backdrop" data-close="aff-modal"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>🧾 会計フレックスフィールド (AFF) 9セグメント体系 ＆ CCID定義一覧</h3>
+        <button class="modal-close" data-close="aff-modal">✕</button>
+      </div>
+      <div class="modal-body" id="aff-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ER結合関係一覧モーダル -->
+  <div id="er-modal" class="modal hidden">
+    <div class="modal-backdrop" data-close="er-modal"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>🔗 Oracle Fusion Financials 26D AP/AR相殺（ネッティング・AR入金活動）テーブル間リレーション一覧</h3>
+        <button class="modal-close" data-close="er-modal">✕</button>
+      </div>
+      <div class="modal-body" id="er-modal-body"></div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
